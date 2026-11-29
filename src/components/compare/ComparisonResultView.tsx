@@ -11,8 +11,25 @@ import { FactorDetails } from "../FactorDetails";
 import { TradeNotices } from "../TradeNotices";
 import { IconChevron, IconSparkles } from "../Icons";
 import { variantLabel } from "@/lib/describe";
+import type { PokemonSpecies } from "@/domain/catalog/schema";
+import { appraisalStars, calcCP, ivPercent, resolveStats, type GoStats } from "@/domain/pogo/cp";
+import { Stars, statOptionLabel } from "./GoStatsPanel";
 
-export function ComparisonResultView({ a, b, aTraded, bTraded }: { a: VariantConfig; b: VariantConfig; aTraded?: boolean; bTraded?: boolean }) {
+export function ComparisonResultView({
+  a,
+  b,
+  aTraded,
+  bTraded,
+  aGo = null,
+  bGo = null,
+}: {
+  a: VariantConfig;
+  b: VariantConfig;
+  aTraded?: boolean;
+  bTraded?: boolean;
+  aGo?: GoStats | null;
+  bGo?: GoStats | null;
+}) {
   const { idx } = useCatalog();
   const { m, lang } = useI18n();
   const c = useMemo(() => (idx ? compareVariants(idx, a, b) : null), [idx, a, b]);
@@ -72,6 +89,17 @@ export function ComparisonResultView({ a, b, aTraded, bTraded }: { a: VariantCon
           <p className="mt-2 text-[11px] text-ink-soft">{m.compare.scoreNote}</p>
         </div>
 
+        {(aGo || bGo) && (
+          <div className="rounded-3xl border-2 border-violet-100 p-4" data-testid="go-compare">
+            <h3 className="text-sm font-black text-violet-800">📊 {m.go.resultTitle}</h3>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <GoSide label={`${m.compare.mine}: ${shortA}`} species={sa} variant={a} stats={aGo} other={bGo ? { species: sb, variant: b, stats: bGo } : null} />
+              <GoSide label={`${m.compare.other}: ${shortB}`} species={sb} variant={b} stats={bGo} other={aGo ? { species: sa, variant: a, stats: aGo } : null} />
+            </div>
+            <p className="mt-2 text-[11px] text-ink-soft">{m.go.resultNote}</p>
+          </div>
+        )}
+
         <details className="group rounded-3xl border border-violet-100 p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between font-bold">
             {m.compare.details}
@@ -95,5 +123,58 @@ export function ComparisonResultView({ a, b, aTraded, bTraded }: { a: VariantCon
         </div>
       </div>
     </section>
+  );
+}
+
+function goCp(species: PokemonSpecies, variant: VariantConfig, stats: GoStats | null): number | null {
+  if (!stats) return null;
+  const base = resolveStats(species.id, variant.formId, stats);
+  if (!base) return null;
+  return stats.cp ?? null;
+}
+
+function GoSide({
+  label,
+  species,
+  variant,
+  stats,
+  other,
+}: {
+  label: string;
+  species: PokemonSpecies;
+  variant: VariantConfig;
+  stats: GoStats | null;
+  other: { species: PokemonSpecies; variant: VariantConfig; stats: GoStats } | null;
+}) {
+  const { m, lang, fmt } = useI18n();
+  if (!stats) {
+    return (
+      <div className="rounded-2xl bg-slate-50 p-3">
+        <p className="truncate text-xs font-bold text-ink-soft">{label}</p>
+        <p className="mt-2 text-sm text-ink-soft">{m.go.notSet}</p>
+      </div>
+    );
+  }
+  const base = resolveStats(species.id, variant.formId, stats);
+  const max = base ? calcCP(base, stats, stats.level) : null;
+  const cp = goCp(species, variant, stats);
+  const otherCp = other ? goCp(other.species, other.variant, other.stats) : null;
+  const higher = cp !== null && otherCp !== null && cp > otherCp;
+  const stars = appraisalStars(stats);
+  return (
+    <div className={`rounded-2xl p-3 ${higher ? "bg-violet-50 ring-2 ring-violet-300" : "bg-slate-50"}`}>
+      <p className="truncate text-xs font-bold text-ink-soft">{label}</p>
+      <p className="mt-1 text-2xl font-black tabular-nums ltr text-start" data-testid="go-compare-cp">
+        {cp !== null ? `CP ${cp}` : <span className="text-sm font-semibold text-ink-soft">{m.go.noCp}</span>}
+      </p>
+      <p className="text-sm">
+        <b className="tabular-nums">IV {ivPercent(stats)}%</b> <Stars count={stars} label={m.go.stars[stars]} />
+      </p>
+      <p className="ltr text-start text-xs text-ink-soft tabular-nums">
+        {stats.atk}/{stats.def}/{stats.sta} · Lv {stats.level}
+        {base && base.key !== "NORMAL" ? ` · ${statOptionLabel(species, base, m, lang)}` : ""}
+      </p>
+      {max !== null && cp !== max && <p className="text-[11px] text-ink-soft tabular-nums">{fmt(m.go.maxShort, { max })}</p>}
+    </div>
   );
 }

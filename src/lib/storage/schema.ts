@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VariantConfig } from "@/domain/catalog/variant";
+import { GoStats } from "@/domain/pogo/cp";
 
 export const UserPokemonInstance = z.object({
   id: z.string().min(1).max(64),
@@ -10,6 +11,8 @@ export const UserPokemonInstance = z.object({
   favorite: z.boolean().default(false),
   alreadyTraded: z.boolean().default(false),
   obtainedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** Optional Pokémon GO CP / IV entered in the comparison screen (added later; older records have none). */
+  goStats: GoStats.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

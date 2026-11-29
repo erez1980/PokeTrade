@@ -75,6 +75,8 @@ function Inner() {
       favorite,
       alreadyTraded: traded || lucky,
       obtainedAt: /^\d{4}-\d{2}-\d{2}$/.test(obtainedAt) ? obtainedAt : undefined,
+      // Keep CP / IV saved from the comparison screen when editing the other fields.
+      goStats: editId ? store.collection.find((c) => c.id === editId)?.goStats : undefined,
     });
     toast(m.collection.saved);
     router.push("/collection/");

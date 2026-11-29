@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { parseVariantKey, variantKey, type VariantConfig } from "@/domain/catalog/variant";
+import { decodeGoStats, encodeGoStats, type GoStats } from "@/domain/pogo/cp";
 import { useCatalog } from "../providers/CatalogProvider";
 import { useI18n } from "../providers/I18nProvider";
 import { CatalogGate } from "../States";
@@ -23,6 +24,8 @@ function CompareInner() {
   const [b, setB] = useState<VariantConfig | null>(null);
   const [aTraded, setATraded] = useState<boolean | undefined>();
   const [bTraded, setBTraded] = useState<boolean | undefined>();
+  const [aGo, setAGo] = useState<GoStats | null>(null);
+  const [bGo, setBGo] = useState<GoStats | null>(null);
   const [show, setShow] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -40,6 +43,9 @@ function CompareInner() {
     const vb = ok(pb);
     if (va) setA(va);
     if (vb) setB(vb);
+    // Optional CP / IV per side (?ga=…&gb=…), see encodeGoStats.
+    if (va) setAGo(decodeGoStats(params.get("ga")));
+    if (vb) setBGo(decodeGoStats(params.get("gb")));
   }, [idx]);
 
   // Keep URL shareable without adding history entries.
@@ -47,9 +53,11 @@ function CompareInner() {
     const params = new URLSearchParams();
     if (a) params.set("a", variantKey(a));
     if (b) params.set("b", variantKey(b));
+    if (a && aGo) params.set("ga", encodeGoStats(aGo));
+    if (b && bGo) params.set("gb", encodeGoStats(bGo));
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-  }, [a, b]);
+  }, [a, b, aGo, bGo]);
 
   useEffect(() => {
     if (!a || !b) setShow(false);
@@ -60,6 +68,8 @@ function CompareInner() {
     setB(a);
     setATraded(bTraded);
     setBTraded(aTraded);
+    setAGo(bGo);
+    setBGo(aGo);
   };
 
   const runCompare = () => {
@@ -75,13 +85,13 @@ function CompareInner() {
       </header>
 
       <div className="relative grid items-start gap-4 lg:grid-cols-[1fr_auto_1fr]">
-        <ComparePanel title={m.compare.mine} accent="grape" value={a} onChange={(v, meta) => { setA(v); if (meta) setATraded(meta.alreadyTraded); }} />
+        <ComparePanel title={m.compare.mine} accent="grape" value={a} onChange={(v, meta) => { setA(v); if (meta) setATraded(meta.alreadyTraded); if (!v || meta) setAGo(meta?.goStats ?? null); }} goStats={aGo} onGoStatsChange={setAGo} />
         <div className="flex justify-center lg:pt-24">
           <button type="button" className="btn btn-sun h-12 w-12 !p-0 shadow-lg" onClick={swap} aria-label={m.compare.swap} title={m.compare.swap} disabled={!a && !b}>
             <IconSwap />
           </button>
         </div>
-        <ComparePanel title={m.compare.other} accent="sun" value={b} onChange={(v, meta) => { setB(v); if (meta) setBTraded(meta.alreadyTraded); }} />
+        <ComparePanel title={m.compare.other} accent="sun" value={b} onChange={(v, meta) => { setB(v); if (meta) setBTraded(meta.alreadyTraded); if (!v || meta) setBGo(meta?.goStats ?? null); }} goStats={bGo} onGoStatsChange={setBGo} />
       </div>
 
       <div className="sticky bottom-20 z-30 flex justify-center md:bottom-4">
@@ -91,7 +101,7 @@ function CompareInner() {
       </div>
 
       <div ref={resultRef} className="scroll-mt-20">
-        {show && a && b && <ComparisonResultView a={a} b={b} aTraded={aTraded} bTraded={bTraded} />}
+        {show && a && b && <ComparisonResultView a={a} b={b} aTraded={aTraded} bTraded={bTraded} aGo={aGo} bGo={bGo} />}
       </div>
     </div>
   );

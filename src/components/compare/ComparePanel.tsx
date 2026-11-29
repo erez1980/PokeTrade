@@ -10,16 +10,22 @@ import { VariantConfigurator } from "../VariantConfigurator";
 import { SaveActions } from "../SaveActions";
 import { Tag } from "../Badges";
 import { variantTags } from "@/lib/describe";
+import type { GoStats } from "@/domain/pogo/cp";
+import { useStore } from "../providers/StoreProvider";
+import { GoStatsPanel } from "./GoStatsPanel";
 
 interface Props {
   title: string;
   accent: "grape" | "sun";
   value: VariantConfig | null;
-  onChange: (v: VariantConfig | null, meta?: { alreadyTraded?: boolean }) => void;
+  onChange: (v: VariantConfig | null, meta?: { alreadyTraded?: boolean; goStats?: GoStats | null }) => void;
+  goStats: GoStats | null;
+  onGoStatsChange: (v: GoStats | null) => void;
 }
 
-export function ComparePanel({ title, accent, value, onChange }: Props) {
+export function ComparePanel({ title, accent, value, onChange, goStats, onGoStatsChange }: Props) {
   const { idx } = useCatalog();
+  const store = useStore();
   const { m, lang } = useI18n();
   const species = value && idx ? idx.getSpecies(value.speciesId) : undefined;
   const form = value && idx ? idx.getForm(value.formId)?.form : undefined;
@@ -30,7 +36,15 @@ export function ComparePanel({ title, accent, value, onChange }: Props) {
       <div className={`absolute inset-x-0 top-0 h-2 rounded-t-[1.5rem] bg-gradient-to-l ${ring}`} aria-hidden />
       <h2 className="mb-3 mt-1 text-lg font-black">{title}</h2>
       {!value || !species || !idx ? (
-        <PokemonPicker onSelect={(v, src) => onChange(v, { alreadyTraded: src?.alreadyTraded })} label={title} />
+        <PokemonPicker
+          onSelect={(v, src) =>
+            onChange(v, {
+              alreadyTraded: src?.alreadyTraded,
+              goStats: src?.kind === "collection" ? (store.collection.find((c) => c.id === src.id)?.goStats ?? null) : null,
+            })
+          }
+          label={title}
+        />
       ) : (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
@@ -55,7 +69,8 @@ export function ComparePanel({ title, accent, value, onChange }: Props) {
             <Link className="btn btn-ghost !min-h-9 !py-1 text-sm" href={`/pokemon/${species.id}/`}>{m.actions.details}</Link>
           </div>
           <VariantConfigurator value={value} onChange={(v) => onChange(v)} />
-          <SaveActions variant={value} />
+          <GoStatsPanel species={species} formId={value.formId} value={goStats} onChange={onGoStatsChange} />
+          <SaveActions variant={value} goStats={goStats} />
         </div>
       )}
     </section>
