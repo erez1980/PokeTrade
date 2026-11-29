@@ -79,6 +79,44 @@ test.describe("compare", () => {
   });
 });
 
+test.describe("Pokémon GO CP & IV in compare", () => {
+  test("IV bars, exact CP cap with Hebrew message, side-by-side result, shareable URL", async ({ page }) => {
+    await page.goto("/");
+    await pick(page, "הפוקימון שלי", "150", /מיוטו/);
+    await pick(page, "הפוקימון השני", "Pikachu", /פיקאצ'ו/);
+    const mine = page.getByRole("region", { name: "הפוקימון שלי" });
+    await mine.getByRole("button", { name: /הוספת CP ו-IV/ }).click();
+    const go = mine.getByTestId("go-stats");
+    await go.getByLabel("רמה (Level)").selectOption("40");
+    for (const stat of ["התקפה", "הגנה", "HP"]) {
+      const bar = go.getByRole("slider", { name: `IV ${stat}` });
+      const box = (await bar.boundingBox())!;
+      await bar.click({ position: { x: box.width - 1, y: box.height / 2 } }); // tap the end of the bar = 15
+      await expect(bar).toHaveAttribute("aria-valuenow", "15");
+    }
+    await expect(go.getByTestId("iv-summary")).toContainText("100%");
+    await expect(go.getByTestId("max-cp")).toContainText("4178");
+    await go.getByLabel("CP", { exact: true }).fill("5000");
+    await expect(go.getByLabel("CP", { exact: true })).toHaveValue("4178");
+    await expect(go.getByRole("alert")).toContainText("המקסימום הוא 4178");
+    // 0 is allowed: tapping the start of the bar sets Attack IV to 0 and lowers the CP.
+    const atk = go.getByRole("slider", { name: "IV התקפה" });
+    const box = (await atk.boundingBox())!;
+    await atk.click({ position: { x: 1, y: box.height / 2 } });
+    await expect(atk).toHaveAttribute("aria-valuenow", "0");
+    const lowered = 3979; // Mewtwo 0/15/15 at level 40
+    await expect(go.getByLabel("CP", { exact: true })).toHaveValue(String(lowered));
+    await expect(go.getByRole("alert")).toContainText("המקסימום הוא 3979");
+    await page.getByRole("button", { name: "השוואה!" }).click();
+    const side = page.getByTestId("go-compare");
+    await expect(side).toBeVisible();
+    await expect(side.getByTestId("go-compare-cp").first()).toHaveText(`CP ${lowered}`);
+    expect(page.url()).toContain("ga=");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "הפוקימון שלי" }).getByTestId("go-stats").getByLabel("CP", { exact: true })).toHaveValue(String(lowered));
+  });
+});
+
 test.describe("voice search", () => {
   test("unsupported browser keeps a disabled mic and text search works", async ({ page }) => {
     await page.addInitScript(() => {

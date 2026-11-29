@@ -2,12 +2,13 @@
 import Link from "next/link";
 import type { VariantConfig } from "@/domain/catalog/variant";
 import { variantKey } from "@/domain/catalog/variant";
+import type { GoStats } from "@/domain/pogo/cp";
 import { useStore } from "./providers/StoreProvider";
 import { useI18n } from "./providers/I18nProvider";
 import { useToast } from "./Toast";
 import { IconBox, IconCompare, IconHeart } from "./Icons";
 
-export function SaveActions({ variant, showCompare }: { variant: VariantConfig; showCompare?: boolean }) {
+export function SaveActions({ variant, showCompare, goStats }: { variant: VariantConfig; showCompare?: boolean; goStats?: GoStats | null }) {
   const store = useStore();
   const { m } = useI18n();
   const toast = useToast();
@@ -19,7 +20,7 @@ export function SaveActions({ variant, showCompare }: { variant: VariantConfig; 
         type="button"
         className="btn btn-ghost !min-h-10 !py-1.5 text-sm"
         onClick={async () => {
-          await store.saveInstance({ variant, quantity: 1, favorite: false, alreadyTraded: variant.lucky });
+          await store.saveInstance({ variant, quantity: 1, favorite: false, alreadyTraded: variant.lucky, ...(goStats ? { goStats } : {}) });
           toast(`${m.actions.added} ✓`);
         }}
       >
