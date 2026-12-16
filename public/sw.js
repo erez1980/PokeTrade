@@ -1,5 +1,5 @@
 /* PokéTrade service worker: offline shell + previously viewed data/artwork. No analytics, no push. */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `poketrade-shell-${VERSION}`;
 const DATA = `poketrade-data-${VERSION}`;
 const IMG = `poketrade-img-${VERSION}`;
@@ -34,7 +34,8 @@ async function cacheFirst(req, cacheName, max = 600) {
   if (cached) return cached;
   try {
     const res = await fetch(req);
-    if (res && (res.ok || res.type === "opaque")) {
+    // Opaque responses hide their status and body; never persist unverified artwork.
+    if (res && res.ok && res.type !== "opaque") {
       cache.put(req, res.clone());
       cache.keys().then((keys) => keys.length > max && cache.delete(keys[0]));
     }
@@ -48,7 +49,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.hostname === "raw.githubusercontent.com") {
+  if (url.protocol === "https:" && url.hostname === "raw.githubusercontent.com") {
     e.respondWith(cacheFirst(req, IMG));
     return;
   }

@@ -26,8 +26,9 @@ export const viewport: Viewport = {
 
 /**
  * Content-Security-Policy is delivered as a <meta> tag because the site is a static export
- * (GitHub Pages cannot set headers). Hosts that can set headers should also send the
- * headers listed in docs/DEPLOYMENT.md (incl. frame-ancestors, which meta CSP can't set).
+ * (GitHub Pages cannot set headers). The export hardening script replaces 'unsafe-inline'
+ * with a hash allowlist for each page's generated inline Next.js scripts. Hosts that can
+ * set headers should also send the headers in docs/DEPLOYMENT.md (incl. frame-ancestors).
  */
 const CSP = [
   "default-src 'self'",

@@ -5,8 +5,8 @@
   "description": "PokéTrade — Pokémon GO rarity comparison (independent fan project)",
   "scripts": {
     "dev": "next dev",
-    "build": "npm run data:build && next build",
-    "build:site": "next build",
+    "build": "npm run data:build && npm run build:site",
+    "build:site": "next build && node scripts/harden-export-csp.mjs out",
     "start": "node scripts/serve-static.mjs out",
     "lint": "tsc --noEmit",
     "data:fetch": "tsx scripts/pipeline/fetch-sources.ts",
@@ -38,6 +38,6 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "5.9",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   }
 }
