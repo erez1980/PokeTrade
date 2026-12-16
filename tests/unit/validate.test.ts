@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureIndex, realIndex } from "./fixtures";
 import { attributeAvailability, sanitizeVariant, validateVariant } from "@/domain/catalog/validate";
 import { defaultVariant, parseVariantKey, variantKey, type VariantConfig } from "@/domain/catalog/variant";
+import { PokemonForm } from "@/domain/catalog/schema";
 
 const idx = fixtureIndex();
 const v = (id: number, patch: Partial<VariantConfig> = {}, form?: string): VariantConfig => ({
@@ -10,6 +11,13 @@ const v = (id: number, patch: Partial<VariantConfig> = {}, form?: string): Varia
 });
 
 describe("attribute validation", () => {
+  it("allows image filename tokens but rejects URL/path injection from upstream catalog data", () => {
+    const form = idx.getSpecies(1)!.forms[0]!;
+    expect(PokemonForm.safeParse({ ...form, asset: "PIKACHU.form-1" }).success).toBe(true);
+    for (const asset of ["../admin", "icon.png?x=1", "//evil.test", "a/b", "a#fragment"]) {
+      expect(PokemonForm.safeParse({ ...form, asset }).success).toBe(false);
+    }
+  });
   it("rejects Lucky for untradable Mythicals but allows it for tradable ones", () => {
     expect(attributeAvailability(idx, v(5))!.lucky.status).toBe("impossible");
     expect(attributeAvailability(idx, v(10))!.lucky.status).toBe("available");

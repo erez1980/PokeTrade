@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: [self-hosted, Linux, X64, local-rootless, poketrade]
+    # PR code (including forked PRs) must never run on a machine in our network.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

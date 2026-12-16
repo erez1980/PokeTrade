@@ -44,7 +44,8 @@ export const PokemonForm = z.object({
   /** "available": evidence the form exists in Pokémon GO; "unverified": referenced but release not confirmed. */
   status: z.enum(["available", "unverified"]),
   /** Asset key used to build image URLs (pokemon-go-api/assets naming). */
-  asset: z.string().optional(),
+  /** Filename token only: this value becomes part of a raw.githubusercontent.com image URL. */
+  asset: z.string().regex(/^[A-Za-z0-9_.-]+$/).optional(),
   /** Whether a Shiny version of this exact form is documented as released. */
   shiny: Tri,
   /** Evidence record backing the Shiny status of this form (curated research). */
