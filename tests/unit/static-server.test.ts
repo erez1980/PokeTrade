@@ -1,11 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 let base: string;
 let child: ChildProcess;
+let fixtureDir: string;
 
 beforeAll(async () => {
+  fixtureDir = await mkdtemp(path.join(tmpdir(), "poketrade-static-test-"));
+  await writeFile(path.join(fixtureDir, "manifest.webmanifest"), '{"name":"PokéTrade"}');
   const port = await new Promise<number>((resolve, reject) => {
     const socket = createServer();
     socket.once("error", reject);
@@ -16,7 +22,7 @@ beforeAll(async () => {
     });
   });
   base = `http://127.0.0.1:${port}`;
-  child = spawn(process.execPath, ["scripts/serve-static.mjs", "out", String(port)], { stdio: "ignore" });
+  child = spawn(process.execPath, ["scripts/serve-static.mjs", fixtureDir, String(port)], { stdio: "ignore" });
   for (let i = 0; i < 50; i++) {
     if (child.exitCode !== null) throw new Error(`Static server exited: ${child.exitCode}`);
     try {
@@ -28,8 +34,9 @@ beforeAll(async () => {
   }
   throw new Error("Static server did not start");
 });
-afterAll(() => {
+afterAll(async () => {
   child?.kill();
+  if (fixtureDir) await rm(fixtureDir, { recursive: true, force: true });
 });
 
 describe("local static server", () => {
